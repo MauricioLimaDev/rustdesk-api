@@ -61,6 +61,7 @@ func DownloadBind(adg *gin.RouterGroup) {
 	rg := adg.Group("/download")
 	rg.GET("/info", cont.Info)
 	rg.GET("/arquivo/:tipo", cont.Arquivo)
+	rg.GET("/senha", cont.Senha)
 }
 
 func RustdeskCmdBind(adg *gin.RouterGroup) {

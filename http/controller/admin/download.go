@@ -1,12 +1,15 @@
 package admin
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lejianwen/rustdesk-api/v2/global"
 	"github.com/lejianwen/rustdesk-api/v2/http/response"
+	"github.com/lejianwen/rustdesk-api/v2/service"
 )
 
 // Download serve os executáveis do cliente personalizado (Appelsoft).
@@ -82,4 +85,22 @@ func (d *Download) Arquivo(c *gin.Context) {
 		return
 	}
 	c.FileAttachment(caminho, a.nome)
+}
+
+// Senha devolve a senha predefinida do cliente (botão "Copiar senha" do painel).
+// Só com login (rota em /api/admin). A senha não fica no código nem no banco: vem da
+// variável RUSTDESK_API_SENHA_CLIENTE, definida só na VPS (~/rustdesk/.env). Precisa
+// ser a mesma do secret SENHA_PREDEFINIDA do build do cliente. Cada cópia vai para o log.
+func (d *Download) Senha(c *gin.Context) {
+	senha := os.Getenv("RUSTDESK_API_SENHA_CLIENTE")
+	if senha == "" {
+		response.Fail(c, 404, "Senha do cliente não configurada no servidor.")
+		return
+	}
+	usuario := ""
+	if u := service.AllService.UserService.CurUser(c); u != nil {
+		usuario = u.Username
+	}
+	global.Logger.Info(fmt.Sprintf("Senha do cliente copiada por %s (%s)", usuario, c.ClientIP()))
+	response.Success(c, gin.H{"senha": senha})
 }

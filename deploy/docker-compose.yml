@@ -47,6 +47,9 @@ services:
       # Sem confiar nessa faixa, todo mundo aparece com o mesmo IP e 10 logins errados
       # de qualquer pessoa bloqueiam o painel inteiro por 30 min.
       - RUSTDESK_API_GIN_TRUST_PROXY=127.0.0.1,172.16.0.0/12
+      # Senha predefinida do cliente (botão "Copiar senha" do painel). Valor só no
+      # arquivo ~/rustdesk/.env da VPS (SENHA_CLIENTE=...), nunca no repositório.
+      - RUSTDESK_API_SENHA_CLIENTE=${SENHA_CLIENTE:-}
     volumes:
       - ./data:/data:ro              # só lê o id_ed25519.pub
       - ./api-data:/app/data         # banco SQLite (fazer backup!)
