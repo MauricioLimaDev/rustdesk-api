@@ -51,8 +51,18 @@ func Init(g *gin.Engine) {
 	RustdeskCmdBind(adg)
 	DeviceGroupBind(adg)
 	DownloadBind(adg)
+	DiagBind(adg)
 	//访问静态文件
 	//g.StaticFS("/upload", http.Dir(global.Config.Gin.ResourcesPath+"/upload"))
+}
+
+// DiagBind: tela Diagnóstico (só administradores)
+func DiagBind(adg *gin.RouterGroup) {
+	cont := &admin.Diag{}
+	rg := adg.Group("/diag").Use(middleware.AdminPrivilege())
+	rg.GET("/lista", cont.Lista)
+	rg.GET("/envios", cont.Envios)
+	rg.GET("/arquivo", cont.Arquivo)
 }
 
 // DownloadBind: executáveis do cliente Appelsoft (qualquer usuário logado)
