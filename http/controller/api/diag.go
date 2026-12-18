@@ -45,6 +45,7 @@ type diagEnvio struct {
 	Versao     string        `json:"versao"`
 	Plataforma string        `json:"plataforma"`
 	Motivo     string        `json:"motivo"`
+	Uuid       string        `json:"uuid"`
 	Arquivos   []diagArquivo `json:"arquivos"`
 }
 
@@ -92,9 +93,10 @@ func (d *Diag) Logs(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
 		return
 	}
-	usuario := ""
-	if u := service.AllService.UserService.CurUser(c); u != nil {
-		usuario = u.Username
+	usuario, ok := diagAutor(c, e.Id, e.Uuid)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "dispositivo não reconhecido"})
+		return
 	}
 	pasta := filepath.Join(DiagDir(), e.Id)
 	if err := os.MkdirAll(pasta, 0o755); err != nil {
@@ -125,7 +127,9 @@ func (d *Diag) Logs(c *gin.Context) {
 	}
 	info.Id = e.Id
 	info.Maquina = e.Maquina
-	info.Usuario = usuario
+	if usuario != "" {
+		info.Usuario = usuario
+	}
 	info.Versao = e.Versao
 	info.Plataforma = e.Plataforma
 	info.Ip = c.ClientIP()
@@ -178,6 +182,7 @@ type diagPing struct {
 	Plataforma   string `json:"plataforma"`
 	Motivo       string `json:"motivo"`
 	NaoInstalada bool   `json:"nao_instalada"`
+	Uuid         string `json:"uuid"`
 }
 
 // Ping: sinal da Equipe (abrir, a cada 15 min, fechar) com a versão em uso.
@@ -198,9 +203,14 @@ func (d *Diag) Ping(c *gin.Context) {
 	if b, err := os.ReadFile(filepath.Join(pasta, "info.json")); err == nil {
 		_ = json.Unmarshal(b, &info)
 	}
+	usuario, ok := diagAutor(c, p.Id, p.Uuid)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "dispositivo não reconhecido"})
+		return
+	}
 	info.Id = p.Id
-	if u := service.AllService.UserService.CurUser(c); u != nil {
-		info.Usuario = u.Username
+	if usuario != "" {
+		info.Usuario = usuario
 	}
 	if p.Maquina != "" {
 		info.Maquina = p.Maquina
@@ -219,4 +229,26 @@ func (d *Diag) Ping(c *gin.Context) {
 		_ = os.WriteFile(filepath.Join(pasta, "info.json"), b, 0o644)
 	}
 	c.JSON(http.StatusOK, gin.H{"result": "ok"})
+}
+
+// diagAutor identifica quem envia. Com login (rota com RustAuth): o usuário da conta.
+// Sem login (rotas *-dispositivo): o ID e o UUID precisam bater com um dispositivo já
+// registrado (o sysinfo grava os dois). O usuário é o dono do dispositivo, se houver.
+func diagAutor(c *gin.Context, id, uuid string) (string, bool) {
+	if u := service.AllService.UserService.CurUser(c); u != nil {
+		return u.Username, true
+	}
+	if uuid == "" {
+		return "", false
+	}
+	p := service.AllService.PeerService.FindById(id)
+	if p == nil || p.Uuid == "" || p.Uuid != uuid {
+		return "", false
+	}
+	if p.UserId > 0 {
+		if u := service.AllService.UserService.InfoById(p.UserId); u != nil && u.Username != "" {
+			return u.Username, true
+		}
+	}
+	return "", true
 }

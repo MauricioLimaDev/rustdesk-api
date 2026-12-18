@@ -73,6 +73,13 @@ func ApiInit(g *gin.Engine) {
 		frg.POST("/audit/file", au.AuditFile)
 	}
 
+	{
+		// Appelsoft: Diagnóstico sem login (o dispositivo se identifica por ID + UUID).
+		dg := &api.Diag{}
+		frg.POST("/diag/logs-dispositivo", dg.Logs)
+		frg.POST("/diag/ping-dispositivo", dg.Ping)
+	}
+
 	frg.Use(middleware.RustAuth())
 	{
 		u := &api.User{}
