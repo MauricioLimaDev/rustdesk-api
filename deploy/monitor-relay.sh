@@ -13,6 +13,8 @@
 # Instalar ou atualizar (uma vez, como root, na pasta ~/rustdesk):
 #   bash monitor-relay.sh --instalar
 set -u
+# Horário de Brasília, igual aos logs dos técnicos (a VPS roda em UTC).
+export TZ="${TZ_MONITOR:-America/Sao_Paulo}"
 
 BASE="${RUSTDESK_DIR:-/root/rustdesk}"
 DIR="$BASE/api-data/diag/vps-relay"
