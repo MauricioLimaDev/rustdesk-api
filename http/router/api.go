@@ -87,6 +87,7 @@ func ApiInit(g *gin.Engine) {
 		// Appelsoft: logs de diagnóstico enviados pela Equipe
 		dg := &api.Diag{}
 		frg.POST("/diag/logs", dg.Logs)
+		frg.POST("/diag/ping", dg.Ping)
 	}
 	{
 		gr := &api.Group{}

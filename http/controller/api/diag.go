@@ -63,6 +63,8 @@ type DiagInfo struct {
 	Envios     int    `json:"envios"`
 	// Equipe rodando sem instalar (sem serviço e sem atualização). Vem do _pc.txt.
 	NaoInstalada bool `json:"nao_instalada"`
+	// Último sinal da Equipe (abrir, a cada 15 min, fechar), mesmo sem log novo.
+	Contato string `json:"contato"`
 }
 
 // ContarNiveis conta linhas de erro e aviso no padrão do log do RustDesk (" ERROR ", " WARN ").
@@ -128,6 +130,7 @@ func (d *Diag) Logs(c *gin.Context) {
 	info.Plataforma = e.Plataforma
 	info.Ip = c.ClientIP()
 	info.Ultimo = agora.Format("2006-01-02 15:04:05")
+	info.Contato = info.Ultimo
 	info.Motivo = e.Motivo
 	info.Erros = erros
 	info.Avisos = avisos
@@ -166,4 +169,54 @@ func DiagLimpar(pasta string) {
 		_ = os.Remove(filepath.Join(pasta, logs[0]))
 		logs = logs[1:]
 	}
+}
+
+type diagPing struct {
+	Id           string `json:"id"`
+	Maquina      string `json:"maquina"`
+	Versao       string `json:"versao"`
+	Plataforma   string `json:"plataforma"`
+	Motivo       string `json:"motivo"`
+	NaoInstalada bool   `json:"nao_instalada"`
+}
+
+// Ping: sinal da Equipe (abrir, a cada 15 min, fechar) com a versão em uso.
+// Só atualiza o info.json (sem criar arquivo de log). Rota /api/diag/ping.
+func (d *Diag) Ping(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64*1024)
+	var p diagPing
+	if err := json.NewDecoder(c.Request.Body).Decode(&p); err != nil || !diagIdValido.MatchString(p.Id) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo inválido"})
+		return
+	}
+	pasta := filepath.Join(DiagDir(), p.Id)
+	if err := os.MkdirAll(pasta, 0o755); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "falha ao gravar"})
+		return
+	}
+	info := DiagInfo{}
+	if b, err := os.ReadFile(filepath.Join(pasta, "info.json")); err == nil {
+		_ = json.Unmarshal(b, &info)
+	}
+	info.Id = p.Id
+	if u := service.AllService.UserService.CurUser(c); u != nil {
+		info.Usuario = u.Username
+	}
+	if p.Maquina != "" {
+		info.Maquina = p.Maquina
+	}
+	if p.Versao != "" {
+		info.Versao = p.Versao
+	}
+	if p.Plataforma != "" {
+		info.Plataforma = p.Plataforma
+	}
+	info.NaoInstalada = p.NaoInstalada
+	info.Ip = c.ClientIP()
+	info.Contato = time.Now().Format("2006-01-02 15:04:05")
+	info.Motivo = p.Motivo
+	if b, err := json.Marshal(info); err == nil {
+		_ = os.WriteFile(filepath.Join(pasta, "info.json"), b, 0o644)
+	}
+	c.JSON(http.StatusOK, gin.H{"result": "ok"})
 }

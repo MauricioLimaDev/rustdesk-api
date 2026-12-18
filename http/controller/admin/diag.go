@@ -50,7 +50,7 @@ func (d *Diag) Lista(c *gin.Context) {
 			itens = append(itens, info)
 		}
 	}
-	sort.Slice(itens, func(i, j int) bool { return itens[i].Ultimo > itens[j].Ultimo })
+	sort.Slice(itens, func(i, j int) bool { return recente(itens[i]) > recente(itens[j]) })
 	response.Success(c, itens)
 }
 
@@ -176,7 +176,7 @@ func (d *Diag) MeuAviso(c *gin.Context) {
 			continue
 		}
 		var info api.DiagInfo
-		if json.Unmarshal(b, &info) != nil || info.Usuario != u.Username || info.Ultimo < limite {
+		if json.Unmarshal(b, &info) != nil || info.Usuario != u.Username || recente(info) < limite {
 			continue
 		}
 		// Só Windows: a versão publicada é a do equipe.exe.
@@ -189,4 +189,12 @@ func (d *Diag) MeuAviso(c *gin.Context) {
 		}
 	}
 	response.Success(c, gin.H{"versao_publicada": publicada, "maquinas": maquinas})
+}
+
+// recente: data mais nova entre o último envio de logs e o último sinal (ping).
+func recente(i api.DiagInfo) string {
+	if i.Contato > i.Ultimo {
+		return i.Contato
+	}
+	return i.Ultimo
 }
