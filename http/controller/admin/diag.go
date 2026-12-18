@@ -156,7 +156,7 @@ type diagAvisoMaquina struct {
 }
 
 // MeuAviso: máquinas do usuário logado com a Equipe desatualizada ou sem instalar.
-// Usa o que a própria Equipe enviou ao Diagnóstico nos últimos 3 dias. Qualquer usuário.
+// Usa o que a própria Equipe enviou ao Diagnóstico nos últimos 15 dias. Qualquer usuário.
 func (d *Diag) MeuAviso(c *gin.Context) {
 	publicada := VersaoEquipePublicada()
 	maquinas := []diagAvisoMaquina{}
@@ -165,7 +165,7 @@ func (d *Diag) MeuAviso(c *gin.Context) {
 		response.Success(c, gin.H{"versao_publicada": publicada, "maquinas": maquinas})
 		return
 	}
-	limite := time.Now().AddDate(0, 0, -3).Format("2006-01-02 15:04:05")
+	limite := time.Now().AddDate(0, 0, -15).Format("2006-01-02 15:04:05")
 	pastas, _ := os.ReadDir(api.DiagDir())
 	for _, p := range pastas {
 		if !p.IsDir() || !diagId.MatchString(p.Name()) {
