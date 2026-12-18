@@ -61,6 +61,8 @@ type DiagInfo struct {
 	Erros      int    `json:"erros"`
 	Avisos     int    `json:"avisos"`
 	Envios     int    `json:"envios"`
+	// Equipe rodando sem instalar (sem serviço e sem atualização). Vem do _pc.txt.
+	NaoInstalada bool `json:"nao_instalada"`
 }
 
 // ContarNiveis conta linhas de erro e aviso no padrão do log do RustDesk (" ERROR ", " WARN ").
@@ -130,6 +132,9 @@ func (d *Diag) Logs(c *gin.Context) {
 	info.Erros = erros
 	info.Avisos = avisos
 	info.Envios++
+	if strings.Contains(texto, "===== _pc.txt") {
+		info.NaoInstalada = strings.Contains(texto, "Instalação: NÃO INSTALADA")
+	}
 	if b, err := json.Marshal(info); err == nil {
 		_ = os.WriteFile(filepath.Join(pasta, "info.json"), b, 0o644)
 	}

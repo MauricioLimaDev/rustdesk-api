@@ -59,6 +59,8 @@ func Init(g *gin.Engine) {
 // DiagBind: tela Diagnóstico (só administradores)
 func DiagBind(adg *gin.RouterGroup) {
 	cont := &admin.Diag{}
+	// Aviso de Equipe desatualizada: qualquer usuário logado (só as próprias máquinas).
+	adg.GET("/diag/meu-aviso", cont.MeuAviso)
 	rg := adg.Group("/diag").Use(middleware.AdminPrivilege())
 	rg.GET("/lista", cont.Lista)
 	rg.GET("/envios", cont.Envios)
